@@ -1,18 +1,3 @@
-/* ===== SETTINGS: change these ===== */
-
-// Each theme: name, page background, highlight colour, then the paint colours.
-const THEMES = [
-  ['Ember', '#2b0a1a', '#ff6a2b', ['#ff4a1c', '#ff2f7d', '#ffb01f']],
-  ['Reef', '#04262b', '#ff8f6b', ['#00b3a4', '#ff6f59', '#1c7ed6']],
-  ['Dusk', '#141035', '#ffc531', ['#4b5dff', '#ff4fa0', '#ffb01f']],
-  ['Moss', '#122414', '#c8f04a', ['#4fae3a', '#e8c51f', '#1fa38a']],
-];
-const BEATS_PER_MINUTE = 104;
-
-// One pitch per string, low to high. Keys A to K play every other string.
-const PITCHES = [130.8, 155.6, 174.6, 196, 233.1, 261.6, 311.1, 349.2, 392, 466.2, 523.3, 622.3, 698.5, 784, 932.3];
-const KEYS = 'ASDFGHJK';
-
 /* ===== SHARED PARTS ===== */
 
 const $ = (s) => document.querySelector(s);
@@ -23,9 +8,13 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 25
 root.classList.add('js');
 if (!calm) root.classList.add('moves');
 
+// The colours come from the top of style.css, so they are set in one place.
+const colour = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+const GROUND = colour('--ground'), HOT = colour('--hot'), COLOURS = ['--p0', '--p1', '--p2'].map(colour);
+
 const pointer = { x: -9999, y: -9999, seen: -9999 };
-let theme = THEMES[0], colourTurn = 0;
-const nextColour = (amount) => rgb(theme[3][colourTurn++ % 3]).map((c) => c * amount);
+let colourTurn = 0;
+const nextColour = (amount) => rgb(COLOURS[colourTurn++ % 3]).map((c) => c * amount);
 
 // Throws a ring of paint outwards from a point in the window.
 function burst(x, y, power = 1) {
@@ -103,29 +92,29 @@ class Stretch {
   }
 }
 
-const first = new Stretch($('#first')), last = new Stretch($('#last')), word = new Stretch($('#word')), email = new Stretch($('#email'));
-const lines = [first, last, word, email];
+// The name is only on the home page. The big LinkedIn link is on every page.
+const first = $('#first') && new Stretch($('#first')), last = $('#last') && new Stretch($('#last')), big = new Stretch($('#linkedin'));
+const lines = [first, last, big].filter(Boolean);
 
 function layout() {
-  const gap = parseFloat(getComputedStyle($('#site')).paddingLeft), wide = innerWidth - gap * 2;
-  if (innerWidth >= 1100) {
+  const gap = parseFloat(getComputedStyle($('footer')).paddingLeft), wide = innerWidth - gap * 2;
+  if (first && innerWidth >= 1100) {
     // The two names sit either side of the head, tucked slightly behind it.
     const head = $('#portrait').offsetHeight * .48, line = (wide - head) / 2;
     const size = Math.min(line / first.total(66), line / last.total(66), innerHeight * .5);
     first.fit(line, size); last.fit(line, size);
-  } else {
+  } else if (first) {
     first.fit(wide, wide / first.total(88)); last.fit(wide, wide / last.total(88));
   }
-  word.fit(wide, Math.min(wide / word.total(80), innerHeight * .42));
-  email.fit(wide, wide / email.total(72));
+  big.fit(wide, Math.min(wide / big.total(80), innerHeight * .42));
 }
 
-/* ===== PORTRAIT =====
+/* ===== PORTRAIT (home page only) =====
    The pointer leaves round blobs. Inside the blobs you see the drawing,
    outside them the photo. */
 
-const portrait = { el: $('#portrait'), blobs: [], all: 0, target: 0, dirty: true };
-{
+const portrait = $('#portrait') && { el: $('#portrait'), blobs: [], all: 0, target: 0, dirty: true };
+if (portrait) {
   const W = 800, H = 690, photo = $('#portrait img'), drawn = new Image();
   const canvas = document.createElement('canvas'), layer = document.createElement('canvas');
   canvas.width = layer.width = W; canvas.height = layer.height = H;
@@ -170,7 +159,7 @@ const portrait = { el: $('#portrait'), blobs: [], all: 0, target: 0, dirty: true
     pen.clearRect(0, 0, W, H);
     pen.drawImage(photo, 0, 0, W, H);
     pen.globalCompositeOperation = 'source-atop';
-    pen.fillStyle = theme[2];
+    pen.fillStyle = HOT;
     circles(pen, 7);
     pen.globalCompositeOperation = 'destination-out';
     circles(pen, 0);
@@ -182,18 +171,6 @@ const portrait = { el: $('#portrait'), blobs: [], all: 0, target: 0, dirty: true
     return [(x - box.left) / box.width * W, (y - box.top) / box.height * H, box];
   };
 }
-function drawAll() {
-  portrait.target = portrait.target ? 0 : 1;
-  portrait.dirty = true;
-  $('#draw').setAttribute('aria-pressed', !!portrait.target);
-  $('#draw').textContent = portrait.target ? 'Back to the photo' : 'Draw all of it';
-  const box = portrait.el.getBoundingClientRect();
-  burst(box.left + box.width / 2, box.top + box.height * .45, 1.3);
-  wake();
-}
-$('#draw').addEventListener('click', drawAll);
-$('#portrait').addEventListener('click', drawAll);
-
 /* ===== POINTER ===== */
 
 addEventListener('pointermove', (e) => {
@@ -201,168 +178,20 @@ addEventListener('pointermove', (e) => {
   pointer.x = e.clientX; pointer.y = e.clientY; pointer.seen = performance.now();
   if (calm) return;
   if (fresh && Paint.ok) Paint.splat(e.clientX / innerWidth, e.clientY / innerHeight, dx * 11, dy * 11, nextColour(clamp(Math.hypot(dx, dy) / 90, 0, .4)), .0016);
-  if (e.clientY < portrait.el.getBoundingClientRect().bottom) {
+  if (portrait && e.clientY < portrait.el.getBoundingClientRect().bottom) {
     const [x, y] = portrait.at(e.clientX, e.clientY);
     if (x > -60 && x < 860 && y > -60 && y < 750) portrait.add(x, y);
   }
 }, { passive: true });
 addEventListener('pointerdown', (e) => {
   pointer.x = e.clientX; pointer.y = e.clientY;
-  if (!e.target.closest('button, a, input, #portrait')) burst(e.clientX, e.clientY, .55);
+  if (!e.target.closest('button, a')) burst(e.clientX, e.clientY, .55);
 });
 document.addEventListener('pointerleave', () => { pointer.x = pointer.y = -9999; });
 
-/* ===== REMIX CONTROLS ===== */
+/* ===== TIMELINE (work page only): moving pictures, cable and filters ===== */
 
-function setTheme(next) {
-  theme = next;
-  root.style.setProperty('--ground', theme[1]);
-  root.style.setProperty('--hot', theme[2]);
-  theme[3].forEach((c, i) => root.style.setProperty('--p' + i, c));
-  $('#themes').childNodes.forEach((b, i) => b.setAttribute('aria-pressed', THEMES[i] === theme));
-  portrait.dirty = true;
-  if (calm) stillPaint();
-}
-THEMES.forEach((t) => {
-  const b = document.createElement('button'), dot = document.createElement('i');
-  b.style.background = t[1];
-  dot.style.background = `conic-gradient(${t[3].join()}, ${t[3][0]})`;
-  b.append(dot, t[0]);
-  b.addEventListener('click', () => {
-    setTheme(t);
-    const box = b.getBoundingClientRect();
-    burst(box.left + 24, box.top + 24, 1.2);
-  });
-  $('#themes').append(b);
-});
-const startWord = $('#word').textContent;
-$('#name').addEventListener('input', (e) => {
-  word.set((e.target.value.trim() || startWord).toUpperCase());
-  layout();
-  const box = $('#word').getBoundingClientRect();
-  burst(box.left + Math.random() * box.width, box.top + box.height / 2, .5);
-});
-const setSwirl = () => { Paint.swirl = $('#swirl').value * .34; };
-$('#swirl').addEventListener('input', setSwirl);
-
-/* ===== STRINGS AND SOUND ===== */
-
-let audio, output;
-// Browsers only allow sound after a click, tap or key press.
-function startAudio() {
-  if (!audio) {
-    audio = new (window.AudioContext || window.webkitAudioContext)();
-    output = audio.createDynamicsCompressor();
-    const echo = audio.createDelay(), again = audio.createGain();
-    echo.delayTime.value = 60 / BEATS_PER_MINUTE * .75;
-    again.gain.value = .28;
-    output.connect(audio.destination);
-    output.connect(echo); echo.connect(again); again.connect(echo); again.connect(audio.destination);
-  }
-  audio.resume();
-}
-// One sound: a wave whose volume starts high and fades away.
-function sound(type, from, to, volume, length, when = audio.currentTime) {
-  const tone = audio.createOscillator(), fade = audio.createGain();
-  tone.type = type;
-  tone.frequency.setValueAtTime(from, when);
-  tone.frequency.exponentialRampToValueAtTime(to, when + length);
-  fade.gain.setValueAtTime(.0001, when);
-  fade.gain.exponentialRampToValueAtTime(volume, when + .006);
-  fade.gain.exponentialRampToValueAtTime(.0001, when + length);
-  tone.connect(fade).connect(output);
-  tone.start(when);
-  tone.stop(when + length + .05);
-}
-
-const strings = PITCHES.map((pitch) => ({ pitch, swing: 0, at: .5, phase: 0 }));
-const board = $('#strings'), pen = board.getContext('2d');
-let boardBox = { width: 0, height: 0 }, boardVisible = false;
-function pluck(i, at = .45, force = 1, when) {
-  const s = strings[i];
-  s.swing = Math.min(1.4, s.swing + force); s.at = at; s.phase = 0;
-  if (audio && audio.state === 'running') {
-    sound('triangle', s.pitch, s.pitch, .3 * force, 1.6, when);
-    sound('sine', s.pitch * 2, s.pitch * 2, .1 * force, .8, when);
-  }
-  const box = board.getBoundingClientRect();
-  if (Paint.ok && !calm) Paint.splat((i + .5) / strings.length, clamp((box.top + at * box.height) / innerHeight), (Math.random() - .5) * 500, -300 * force, rgb(theme[3][i % 3]).map((c) => c * .5 * force), .002);
-  wake();
-}
-function drawStrings(now, dt) {
-  const w = boardBox.width, h = boardBox.height, step = w / strings.length;
-  pen.clearRect(0, 0, w, h);
-  pen.lineCap = 'round';
-  strings.forEach((s, i) => {
-    s.phase += dt;
-    s.swing *= Math.exp(-dt * 1.9);
-    if (s.swing < .004) s.swing = 0;
-    const x = (i + .5) * step, thick = 7 - i * .33, bend = calm ? 0 : s.swing * step * .75 * Math.cos(s.phase * (34 + i * 2));
-    pen.beginPath();
-    pen.moveTo(x, -10);
-    pen.quadraticCurveTo(x + bend * 2, h * s.at, x, h + 10);
-    pen.lineWidth = thick + s.swing * 5;
-    pen.strokeStyle = s.swing > .02 ? theme[3][i % 3] : 'rgb(255 255 255 / .5)';
-    pen.stroke();
-    if (s.swing > .1) { pen.lineWidth = 2; pen.strokeStyle = '#fff'; pen.stroke(); }
-  });
-}
-let sweepX = null;
-board.addEventListener('pointerdown', (e) => {
-  startAudio();
-  sweepX = e.offsetX;
-  pluck(clamp(Math.floor(e.offsetX / boardBox.width * strings.length), 0, strings.length - 1), e.offsetY / boardBox.height);
-});
-board.addEventListener('pointermove', (e) => {
-  const step = boardBox.width / strings.length, a = sweepX ?? e.offsetX, b = e.offsetX;
-  strings.forEach((_, i) => {
-    const x = (i + .5) * step;
-    if ((a < x) !== (b < x)) pluck(i, clamp(e.offsetY / boardBox.height, .1, .9), clamp(Math.abs(b - a) / 60, .35, 1));
-  });
-  sweepX = b;
-});
-board.addEventListener('pointerleave', () => { sweepX = null; });
-addEventListener('keydown', (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !boardVisible || e.target.closest('input')) return;
-  const i = KEYS.indexOf(e.key.toUpperCase());
-  if (i === -1) return;
-  startAudio();
-  pluck(i * 2);
-});
-
-let beatTimer = null, beatStep = 0, beatNext = 0;
-function setBeat(on) {
-  clearInterval(beatTimer);
-  beatTimer = null;
-  $('#beat').textContent = on ? 'Stop the beat' : 'Start the beat';
-  $('#beat').setAttribute('aria-pressed', on);
-  if (!on) return;
-  startAudio();
-  beatStep = 0;
-  beatNext = audio.currentTime + .08;
-  const riff = [0, 5, 7, 8, 3, 7, 10, 5];
-  // Look slightly ahead, so the beat stays steady.
-  beatTimer = setInterval(() => {
-    while (beatNext < audio.currentTime + .1) {
-      if (beatStep % 4 === 0) sound('sine', 150, 42, .8, .28, beatNext);
-      if (beatStep % 4 === 2) sound('square', 6000, 5000, .03, .05, beatNext);
-      if (beatStep % 2 === 0 && beatStep % 16 !== 14) pluck(riff[beatStep / 2 % 8], .3 + Math.random() * .4, .55, beatNext);
-      beatStep++;
-      beatNext += 60 / BEATS_PER_MINUTE / 4;
-    }
-  }, 40);
-}
-$('#beat').addEventListener('click', () => setBeat(!beatTimer));
-document.addEventListener('visibilitychange', () => { if (document.hidden && beatTimer) setBeat(false); });
-new IntersectionObserver(([e]) => {
-  boardVisible = e.isIntersecting;
-  if (!boardVisible && beatTimer) setBeat(false);
-  wake();
-}).observe(board);
-
-/* ===== WORK: the cable and its moving pictures ===== */
-
-const stops = [...document.querySelectorAll('.stop')];
+const jobs = [...document.querySelectorAll('.job')], jobLinks = [...document.querySelectorAll('#stops a')];
 const tint = (i) => `var(--p${i % 3})`;
 document.querySelectorAll('.blocks b').forEach((b, i) => {
   const [dx, dy, turn] = [[-34, -26, -50], [6, -46, 35], [36, -30, 70], [-38, 26, 60], [-4, 44, -40], [38, 30, -65]][i];
@@ -373,52 +202,83 @@ document.querySelectorAll('.blocks b').forEach((b, i) => {
   for (let i = 0; i < count; i++) {
     const a = i / count * Math.PI * 2 + ring * .4, dot = document.createElement('i');
     dot.style.cssText = `--b:${ring ? tint(ring + i) : '#fff'};--ring:${ring ? ring * .9 + i / count * .6 : -1};--x:${(Math.cos(a) * ring * 170).toFixed(1)}%;--y:${(Math.sin(a) * ring * 170).toFixed(1)}%`;
-    $('#team').append(dot);
+    $('#team')?.append(dot);
   }
 });
 // Repetitive tasks, picked up by software one after another.
 for (let i = 0; i < 160; i++) {
   const task = document.createElement('i');
   task.style.cssText = `--b:${tint(i * 7 % 11)};--wait:${(i % 20 / 20 * 7 + Math.random()).toFixed(2)}`;
-  $('#tasks').append(task);
+  $('#tasks')?.append(task);
 }
 for (let i = 0; i < 12; i++) {
   const step = document.createElement('i');
   step.style.cssText = `--b:${tint(i)};--wait:${i}`;
-  $('#steps').append(step);
+  $('#chain')?.append(step);
 }
-$('#track').style.setProperty('--stops', stops.length);
 
-let cableY = () => 0, trackWidth = 0;
+let cableX = () => 0, places = [], jobNow = -1, jobsAt = -1;
 function layCable() {
+  const box = $('#jobs');
+  if (!box) return;
+  const tall = box.offsetHeight, wide = box.offsetWidth;
+  places = jobs.map((j) => ({ top: j.offsetTop, tall: j.offsetHeight }));
   if (calm) return;
-  trackWidth = $('#track').offsetWidth;
-  const h = $('#window').offsetHeight;
-  cableY = (x) => h * (.88 + .055 * Math.sin(x / trackWidth * Math.PI * 1.75 * stops.length + .6));
+  const narrow = innerWidth <= 760, middle = narrow ? 24 : wide / 2, sway = narrow ? 7 : wide * .032;
+  cableX = (y) => middle + sway * Math.sin(y / (narrow ? 130 : 260));
   let d = '';
-  for (let x = 0; x <= trackWidth; x += 16) d += `${d ? 'L' : 'M'}${x} ${cableY(x).toFixed(1)}`;
+  for (let y = 0; y <= tall; y += 14) d += `${d ? 'L' : 'M'}${cableX(y).toFixed(1)} ${y}`;
   document.querySelectorAll('#cable path').forEach((p) => p.setAttribute('d', d));
+  jobsAt = -1;
 }
-let workAt = -1;
-function drawWork() {
-  if (calm) return;
-  const box = $('#work').getBoundingClientRect();
-  if (box.top > innerHeight || box.bottom < 0) return;
-  if (box.top === workAt) return;
-  workAt = box.top;
-  const p = clamp(-box.top / (box.height - innerHeight)), legs = stops.length - 1;
-  // Rest a little at each stop before moving on.
-  const along = Math.min(p * 1.1, 1) * legs, leg = Math.min(Math.floor(along), legs - 1);
-  const eased = clamp((along - leg - .28) / .66), at = (leg + eased * eased * (3 - 2 * eased)) / legs;
-  const w = innerWidth, shift = at * (trackWidth - w), x = shift + w * (.08 + .84 * p);
-  $('#track').style.transform = `translate3d(${-shift}px,0,0)`;
-  $('#cable .lit').style.clipPath = `inset(-50px ${trackWidth - x}px -50px -50px)`;
-  $('#packet').style.transform = `translate(${x}px,${cableY(x)}px)`;
-  // How far each picture has come together: it starts as the stop slides in.
-  const place = box.top > 0 ? -box.top / innerHeight : at * legs;
-  stops.forEach((s, i) => { const q = clamp((place - i + .72) / .72); s.style.setProperty('--q', (1 - Math.pow(1 - q, 2)).toFixed(3)); });
-  if (Paint.ok && box.top <= 0 && p < 1) Paint.splat((x - shift) / w, cableY(x) / innerHeight, -260, (Math.random() - .5) * 260, nextColour(.14), .0012);
+function drawTimeline() {
+  if (!jobs.length) return;
+  const box = $('#jobs').getBoundingClientRect();
+  if (box.top > innerHeight || box.bottom < 0 || box.top === jobsAt) return;
+  jobsAt = box.top;
+  const y = clamp(innerHeight * .55 - box.top, 0, box.height), x = cableX(y);
+  if (!calm) {
+    $('#cable .lit').style.clipPath = `inset(-20px -20px ${box.height - y}px -20px)`;
+    $('#packet').style.transform = `translate(${x}px,${y}px)`;
+    if (Paint.ok && y > 0 && y < box.height) Paint.splat(x / innerWidth, (y + box.top) / innerHeight, (Math.random() - .5) * 260, -240, nextColour(.13), .0012);
+    // How far each job's picture has come together.
+    places.forEach((p, i) => {
+      const q = clamp((innerHeight - box.top - p.top - 160) / (innerHeight * .6));
+      jobs[i].style.setProperty('--q', (1 - Math.pow(1 - q, 2)).toFixed(3));
+    });
+  }
+  let now = 0;
+  places.forEach((p, i) => { if (p.top < y) now = i; });
+  if (now === jobNow) return;
+  jobNow = now;
+  jobLinks.forEach((a, i) => (i === now ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+  const bar = $('#stops'), link = jobLinks[now];
+  bar.scrollTo({ left: link.offsetLeft - bar.clientWidth / 2 + link.offsetWidth / 2, behavior: calm ? 'auto' : 'smooth' });
 }
+// Each line slides in as it arrives.
+const arrive = new IntersectionObserver((list) => list.forEach((e) => {
+  e.target.classList.toggle('on', e.isIntersecting || e.boundingClientRect.top < innerHeight / 2);
+}), { rootMargin: '0px 0px -14% 0px' });
+document.querySelectorAll('.duties li').forEach((li) => arrive.observe(li));
+if (jobs.length) new ResizeObserver(layCable).observe($('#jobs'));
+
+// Filter buttons light up one kind of work across every job.
+document.querySelectorAll('#kinds button').forEach((b) => b.addEventListener('click', () => {
+  const on = b.getAttribute('aria-pressed') !== 'true';
+  document.querySelectorAll('#kinds button').forEach((o) => o.setAttribute('aria-pressed', on && o === b));
+  $('#timeline').classList.toggle('picking', on);
+  document.querySelectorAll('.duties li').forEach((li) => li.classList.toggle('match', on && li.dataset.kind.split(' ').includes(b.dataset.kind)));
+  const box = b.getBoundingClientRect();
+  burst(box.left + box.width / 2, box.top + box.height / 2, .7);
+}));
+
+/* ===== RELEASES: open one in the Spotify player ===== */
+
+document.querySelectorAll('#releases button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#releases button').forEach((o) => o.setAttribute('aria-pressed', o === b));
+  const player = $('#player iframe');
+  if (player) player.src = `https://open.spotify.com/embed/album/${b.dataset.album}?theme=0`;
+}));
 
 /* ===== THE LOOP ===== */
 
@@ -440,12 +300,12 @@ function frame(now) {
   slow = Math.max(0, slow);
 
   if (!calm) {
-    if (alone && portrait.el.getBoundingClientRect().bottom > 0) {
+    if (alone && (!portrait || portrait.el.getBoundingClientRect().bottom > 0)) {
       // Nobody is moving, so paint by itself.
       const x = .5 + .36 * Math.sin(t * .9), y = .42 + .2 * Math.sin(t * 1.7);
       const vx = Math.cos(t * .9), vy = Math.cos(t * 1.7);
       if (Paint.ok) Paint.splat(x, y, vx * 330, vy * 260, nextColour(.09), .0022);
-      if (portrait.ready && now - portrait.ready > 900) {
+      if (portrait?.ready && now - portrait.ready > 900) {
         idle += dt;
         const c = idle % 5.5;
         if (c < 1.5) portrait.add(150 + 480 * c / 1.5, 270 + 130 * Math.sin(c * 4.2), 88);
@@ -456,31 +316,27 @@ function frame(now) {
       const y = alone ? s.el.getBoundingClientRect().top + s.size / 2 : pointer.y;
       s.draw(lx, y, 1 - Math.exp(-dt * 7));
     });
-    const gone = clamp(scrollY / innerHeight);
+    // The paint is strongest behind the name and calmer behind text.
+    const gone = first ? clamp(scrollY / innerHeight) : 1;
     if (gone < 1) {
       const side = innerWidth >= 1100 ? .22 : .12;
       first.el.style.transform = `translateX(${-gone * innerWidth * side}px)`;
       last.el.style.transform = `translateX(${gone * innerWidth * side}px)`;
     }
     Paint.strength = .92 - gone * .4;
-    const ground = rgb(theme[1]);
-    Paint.ground = Paint.ground.map((c, i) => c + (ground[i] - c) * (1 - Math.exp(-dt * 6)));
-    drawWork();
     skip = half && !skip;
     if (Paint.ok && !skip) Paint.step(half ? dt * 2 : dt);
   }
-  portrait.draw(dt);
-  if (boardVisible) drawStrings(now, dt);
+  drawTimeline();
+  portrait?.draw(dt);
 
-  const busy = !calm || portrait.dirty || boardVisible && strings.some((s) => s.swing);
-  if (busy && !document.hidden) requestAnimationFrame(frame); else running = false;
+  if (!calm && !document.hidden) requestAnimationFrame(frame); else running = false;
 }
 document.addEventListener('visibilitychange', wake);
 
 // For people who prefer less motion: one still painting.
 function stillPaint() {
   if (!Paint.ok) return;
-  Paint.ground = rgb(theme[1]);
   Paint.strength = .5;
   for (let i = 0; i < 9; i++) Paint.splat(.1 + i * .1, .3 + .3 * Math.sin(i * 2), Math.cos(i * 3) * 500, Math.sin(i * 5) * 500, nextColour(.5), .006);
   for (let i = 0; i < 45; i++) Paint.step(.016);
@@ -489,21 +345,16 @@ function stillPaint() {
 let sizeBefore = '';
 function resize() {
   const size = innerWidth + 'x' + innerHeight;
-  boardBox = { width: board.clientWidth, height: board.clientHeight };
-  const sharp = Math.min(devicePixelRatio || 1, 2);
-  board.width = boardBox.width * sharp; board.height = boardBox.height * sharp;
-  pen.setTransform(sharp, 0, 0, sharp, 0, 0);
   if (size !== sizeBefore && Paint.ok) Paint.resize();
   sizeBefore = size;
   layout();
   layCable();
-  workAt = null;
-  drawStrings(0, 0);
   if (calm) stillPaint();
   wake();
 }
 addEventListener('resize', resize);
-setTheme(THEMES[0]);
-setSwirl();
+if (calm) addEventListener('scroll', drawTimeline, { passive: true });
+Paint.ground = rgb(GROUND);
+Paint.swirl = 15;
 resize();
-document.fonts.load('900 20px Anybody', 'ISHANOV').then(() => { lines.forEach((s) => s.measure()); resize(); });
+document.fonts.load('900 20px Anybody', 'ISHANOVLKED').then(() => { lines.forEach((s) => s.measure()); resize(); });

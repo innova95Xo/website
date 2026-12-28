@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projects | Ishan Nova</title>
+  <meta name="description" content="Projects Ishan Nova has built, from a wearable guide for blind people to an autonomous bar.">
+  <link rel="canonical" href="https://ishannova.com/projects.html">
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="paint.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <!-- The top bar and the contact part are the same on every page.
+       How to edit is explained at the top of index.html. -->
+
+  <canvas id="paint" aria-hidden="true"></canvas>
+
+  <header>
+    <a href="index.html">Ishan Nova</a>
+    <nav aria-label="Pages">
+      <a href="index.html" class="home">Home</a>
+      <a href="work.html">Work</a>
+      <a href="projects.html" aria-current="page">Projects</a>
+      <a href="music.html">Music</a>
+      <a href="more.html">More</a>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ===== PROJECTS ===== -->
+    <section id="projects">
+      <h1 class="title">Things he has built</h1>
+      <div class="tiles">
+        <article><h3>Artificial Directional Assistant</h3><p><strong>University of Leeds, 2018 to 2019</strong></p><p>A wearable device that helps blind and visually impaired people find their way around their own home, using local positioning, computer vision and path planning, an accessible mobile app and haptic feedback. Ishan developed the wearable: vibrating motors, driven by a dual H-bridge with adjustable strength, that guide the wearer through touch. He tested which cues people found most intuitive. Moving toward the vibration came most naturally, using several cues at once caused confusion, and firing everything at once triggered a reflex, which became the warning for an immediate collision. Wearers found it very comfortable, and the straps improved their posture.</p></article>
+        <article><h3>BWS Basket Builder</h3><p><strong>Founder, Amazon, from 2022</strong></p><p>Came up with, piloted and launched a European programme that let customers combine orders of beers, wines and spirits, driving supply chain efficiency, profit and sales growth. Built a reporting dashboard with SQL and QuickSight that gave stakeholders and clients automatic performance updates. Pitched, negotiated and closed the onboarding of vendors.</p></article>
+        <article><h3>The Hydration Station</h3><p><strong>University project, 2016 to 2017</strong></p><p>A fully autonomous bar controlled from a mobile app, combining service automation with 3D printing. RFID recognises the user, Bluetooth carries data between the app and a microcontroller, and the machine moves a glass through the system, filling it as it goes.</p></article>
+        <article><h3>NXP Freescale Cup</h3><p><strong>Competitor, 2016</strong></p><p>A self-driving vehicle that used PID control for steering and speed, based on input from a camera and other sensors. A hall effect sensor circuit was added to measure distance travelled. Ishan designed the chassis and housing, balancing weight, suspension and the cameras’ field of view.</p></article>
+        <article><h3>Bluetooth buggy</h3><p><strong>University of Leeds, 2014</strong></p><p>A remote control buggy with a self-built controller and receiver, driven in every direction from an app Ishan designed in MIT App Inventor. It used an Arduino, an ATtiny84 and an H-bridge circuit. After radio signals clashed with other teams, the team switched to Bluetooth. The buggy finished the course with no collisions or lost signal, meeting every part of the specification.</p></article>
+        <article><h3>The Ishtendo VI</h3><p><strong>Handheld device in C++</strong></p><p>A device with several modes: Snake, an etch-a-sketch and a personal exercise simulator. It has a joystick and push buttons, an accelerometer that counts press-ups when strapped to an arm, and an SD card that stores high scores.</p></article>
+        <article><h3>The #define calculator</h3><p><strong>From 2016</strong></p><p>A mathematical calculator built to develop low-level programming skills, addressing specific ports to run chips such as a keypad and a Hitachi LCD screen. It handles sequential equations, with a password lock and introduction modes.</p></article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== CONTACT ===== -->
+  <footer id="contact">
+    <h2>Get in touch</h2>
+    <a class="stretch" id="linkedin" href="https://www.linkedin.com/in/ishannova/" aria-label="Ishan Nova on LinkedIn">LINKEDIN</a>
+    <ul>
+      <li><a class="button" href="https://www.linkedin.com/in/ishannova/">Connect on LinkedIn</a></li>
+      <li>Dubai, United Arab Emirates</li>
+    </ul>
+  </footer>
+
+</body>
+</html>

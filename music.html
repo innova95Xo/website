@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Music | Ishan Nova</title>
+  <meta name="description" content="Ishan Nova makes music as Ish. Listen to his releases.">
+  <link rel="canonical" href="https://ishannova.com/music.html">
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="paint.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <!-- The top bar and the contact part are the same on every page.
+       How to edit is explained at the top of index.html. -->
+
+  <canvas id="paint" aria-hidden="true"></canvas>
+
+  <header>
+    <a href="index.html">Ishan Nova</a>
+    <nav aria-label="Pages">
+      <a href="index.html" class="home">Home</a>
+      <a href="work.html">Work</a>
+      <a href="projects.html">Projects</a>
+      <a href="music.html" aria-current="page">Music</a>
+      <a href="more.html">More</a>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ===== MUSIC =====
+         The player comes from Spotify. To add a release, copy one <li>. The
+         code in data-album is the last part of the album's Spotify address. -->
+    <section id="music">
+      <h1 class="title">Music as Ish</h1>
+      <div class="listen">
+        <ul id="releases">
+          <li><button data-album="6vAu401VmcNkBISFvoO41b">Time To Breathe</button></li>
+          <li><button data-album="5Bja1oAZ7NPWxTsiILtErf">Date Night</button></li>
+          <li><button data-album="19cAaulUKyBjW2xSdWgpDv">Better Me</button></li>
+          <li><button data-album="4AjuQLVIXBKCwgqYeqwh6o">ROLLIN’ <span>with Séloum</span></button></li>
+          <li><button data-album="0a4A8SRfWFXR2cTZHkTe5G">Pulse <span>with 96STATIC</span></button></li>
+          <li><button data-album="5gEYb1tokrx5VHDAHUbTBH">Purple Rain <span>with Gantai</span></button></li>
+        </ul>
+        <div id="player">
+          <p>Loading the Spotify player…</p>
+          <iframe title="Ish on Spotify" loading="lazy"
+            src="https://open.spotify.com/embed/artist/0tXIxwmhh8EuKecd6S6r1e?theme=0"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== CONTACT ===== -->
+  <footer id="contact">
+    <h2>Get in touch</h2>
+    <a class="stretch" id="linkedin" href="https://www.linkedin.com/in/ishannova/" aria-label="Ishan Nova on LinkedIn">LINKEDIN</a>
+    <ul>
+      <li><a class="button" href="https://www.linkedin.com/in/ishannova/">Connect on LinkedIn</a></li>
+      <li>Dubai, United Arab Emirates</li>
+    </ul>
+  </footer>
+
+</body>
+</html>

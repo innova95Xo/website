@@ -217,53 +217,6 @@ COLOURS.forEach((c, i) => {
 $('#spikes').addEventListener('input', (e) => { star.spikes = +e.target.value; wake(); });
 $('#energy').addEventListener('input', (e) => { star.energy = e.target.value / 100; wake(); });
 
-/* ===== FOLLOW A REQUEST ===== */
-
-const TRIP = [
-  { path: '#toDns', stop: '#browser' },
-  { path: '#toDns', stop: '#dns', back: true },
-  { path: '#toServer', stop: '#browser' },
-  { path: '#toServer', stop: '#server', back: true },
-  { stop: '#browser' },
-];
-const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-
-async function sendRequest() {
-  const button = $('#send'), packet = $('#packet'), steps = document.querySelectorAll('#steps li');
-  button.disabled = true;
-  button.textContent = 'On its way';
-  $('#page').classList.remove('on');
-  for (let n = 0; n < TRIP.length; n++) {
-    const { path, stop, back } = TRIP[n];
-    steps.forEach((s, i) => s.classList.toggle('on', i === n));
-    document.querySelectorAll('.stop').forEach((s) => s.classList.toggle('on', '#' + s.id === stop));
-    if (!path) { $('#page').classList.add('on'); await pause(1600); break; }
-    const line = $(path), length = line.getTotalLength();
-    line.style.opacity = 1;
-    packet.style.opacity = 1;
-    line.style.strokeDasharray = length;
-    const start = performance.now(), time = calm ? 1 : 1500;
-    await new Promise((done) => {
-      (function move(now) {
-        const t = Math.min(1, Math.max(0, (now - start) / time));
-        const ease = t * t * (3 - 2 * t), along = back ? 1 - ease : ease;
-        const p = line.getPointAtLength(length * along);
-        packet.setAttribute('cx', p.x);
-        packet.setAttribute('cy', p.y);
-        line.style.strokeDashoffset = length * (1 - along);
-        t < 1 ? requestAnimationFrame(move) : done();
-      })(start);
-    });
-    line.style.opacity = back ? 0 : 1;
-    packet.style.opacity = 0;
-    await pause(calm ? 1800 : 700);
-  }
-  document.querySelectorAll('.stop, #steps li').forEach((s) => s.classList.remove('on'));
-  button.disabled = false;
-  button.textContent = 'Send it again';
-}
-$('#send').addEventListener('click', sendRequest);
-
 /* ===== MUSIC ===== */
 
 let audio, output, listener;

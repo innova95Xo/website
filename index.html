@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ishan Nova</title>
-  <meta name="description" content="Ishan Nova is learning to become a developer and forward deployed engineer. Projects, music, learning path and contact details.">
+  <meta name="description" content="Ishan Nova. Projects, music and contact details.">
   <link rel="canonical" href="https://ishannova.com/">
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
@@ -23,7 +23,6 @@
     <a href="#top">Ishan Nova</a>
     <nav>
       <a href="#projects">Projects</a>
-      <a href="#learning">Learning</a>
       <a href="#contact">Contact</a>
     </nav>
   </header>
@@ -40,7 +39,7 @@
     </section>
 
     <section class="statement">
-      <h1>Ishan Nova is learning to become a developer and forward deployed engineer, and sharing the path along the way.</h1>
+      <h1>Ishan Nova</h1>
     </section>
 
     <!-- ===== PROJECTS =====
@@ -59,7 +58,7 @@
       <article>
         <canvas class="picture" id="mini" aria-hidden="true"></canvas>
         <h3>This website</h3>
-        <p>Built with Claude in plain HTML, CSS and JavaScript, so every line can be learned from. Go ahead and change it.</p>
+        <p>Built with Claude in plain HTML, CSS and JavaScript. Go ahead and change it.</p>
         <div class="controls needs-js">
           <div id="swatches" role="group" aria-label="Site colour"></div>
           <label>Spikes <input id="spikes" type="range" min="5" max="40" value="22"></label>
@@ -76,59 +75,6 @@
         <p>Ishan also makes music, released under the name Ish on Spotify. <span class="needs-js">Play something here: slide across the bars, or use keys A to K.</span></p>
         <button id="beat" class="button needs-js" aria-pressed="false">Start the beat</button>
       </article>
-    </section>
-
-    <!-- ===== LEARNING =====
-         To add a topic, copy one line from <li> to </li> in "topics". -->
-    <section id="learning">
-      <h2>What happens when you open a website?</h2>
-      <p>The first thing on the learning path. Send a request and follow it.</p>
-      <div class="journey">
-        <svg id="map" viewBox="0 0 600 440" role="img" aria-label="Map of a request travelling between a browser, DNS and a web server">
-          <path class="wire" d="M150 220 C230 90 330 80 450 95"/>
-          <path class="wire" d="M150 220 C230 350 330 360 450 345"/>
-          <path class="trail" id="toDns" d="M150 220 C230 90 330 80 450 95"/>
-          <path class="trail" id="toServer" d="M150 220 C230 350 330 360 450 345"/>
-          <g class="stop" id="browser">
-            <rect x="30" y="150" width="160" height="125" rx="10"/>
-            <path d="M30 182H190"/>
-            <circle cx="48" cy="166" r="5"/><circle cx="65" cy="166" r="5"/>
-            <polygon id="page" points="110,192 119,214 143,211 128,229 143,247 119,244 110,266 101,244 77,247 92,229 77,211 101,214"/>
-            <text x="110" y="308">Your browser</text>
-          </g>
-          <g class="stop" id="dns">
-            <rect x="430" y="45" width="110" height="100" rx="10"/>
-            <path d="M448 72H522M448 95H522M448 118H500"/>
-            <text x="485" y="176">DNS</text>
-          </g>
-          <g class="stop" id="server">
-            <rect x="430" y="280" width="110" height="38" rx="8"/>
-            <rect x="430" y="326" width="110" height="38" rx="8"/>
-            <circle cx="450" cy="299" r="5"/><circle cx="450" cy="345" r="5"/>
-            <text x="485" y="396">Web server</text>
-          </g>
-          <circle id="packet" r="15" cx="150" cy="220"/>
-        </svg>
-        <div>
-          <ol id="steps">
-            <li>Your browser asks DNS where ishannova.com lives.</li>
-            <li>DNS answers with an IP address, a number that computers use to find each other.</li>
-            <li>Your browser asks the server at that address for the page.</li>
-            <li>The server sends the page back in small packets.</li>
-            <li>Your browser puts the packets together and draws the page.</li>
-          </ol>
-          <button id="send" class="button needs-js">Send a request</button>
-        </div>
-      </div>
-    </section>
-
-    <section id="path">
-      <h2>The path so far</h2>
-      <ul class="topics">
-        <li><strong>How the internet works</strong> <span>Started</span></li>
-        <li><strong>Web hosting and domain names</strong> <span>Started</span></li>
-        <li><strong>Putting my own site online</strong> <span>In progress</span></li>
-      </ul>
     </section>
 
     <!-- ===== ABOUT =====

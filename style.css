@@ -138,7 +138,7 @@ header { view-transition-name: bar; }
 #chain i { height: clamp(26px, 6vh, 56px); background: var(--b); clip-path: polygon(0 0, 70% 0, 100% 50%, 70% 100%, 0 100%, 30% 50%); opacity: clamp(.15, var(--q) * 14 - var(--wait), 1); }
 /* ===== PROJECTS ===== */
 #projects { padding: 16vh var(--gap); display: grid; gap: 7vh; }
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .tiles article { background: var(--p0, #ff4a1c); color: #1c0610; padding: clamp(20px, 2.4vw, 40px); display: grid; gap: 1em; align-content: start; transition: border-radius .5s cubic-bezier(.2, .9, .3, 1); }
 .tiles article:hover { border-radius: 48px; }
 .tiles article:nth-child(3n + 2) { background: var(--p1, #ff2f7d); }
@@ -160,6 +160,21 @@ header { view-transition-name: bar; }
 .rows strong { font: 700 clamp(1.4rem, 2.6vw, 2.6rem)/1.05 Anybody, sans-serif; font-stretch: 65%; transition: font-stretch .45s cubic-bezier(.2, .9, .3, 1), color .3s; }
 .rows li:hover strong { font-stretch: 88%; color: var(--hot); }
 .rows span { font-weight: 700; text-align: right; }
+
+/* Awards: solid blocks, the first one biggest */
+.awards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.awards li { background: var(--p0); color: #1c0610; padding: clamp(20px, 2.6vw, 44px); min-height: 13em; display: grid; gap: .8em; align-content: end; transition: border-radius .5s cubic-bezier(.2, .9, .3, 1); }
+.awards li:nth-child(3n + 2) { background: var(--p1); }
+.awards li:nth-child(3n) { background: var(--p2); }
+.awards li:first-child { grid-column: 1 / -1; min-height: 46vh; }
+.awards li:hover { border-radius: 48px; }
+.awards strong { font: 800 clamp(1.8rem, 3.4vw, 3.6rem)/1 Anybody, sans-serif; font-stretch: 70%; text-wrap: balance; transition: font-stretch .45s cubic-bezier(.2, .9, .3, 1); }
+.awards li:first-child strong { font-size: clamp(2.8rem, 9vw, 9.5rem); font-stretch: 62%; }
+.awards li:hover strong { font-stretch: 95%; }
+.awards span { font-weight: 700; }
+.moves .awards li { animation: enter .8s cubic-bezier(.2, .9, .3, 1) both; }
+.moves .awards li:nth-child(n + 2) { animation-delay: .12s; }
+.moves .awards li:nth-child(n + 4) { animation-delay: .24s; }
 
 /* ===== MUSIC ===== */
 #music { padding: 16vh 0 12vh; display: grid; gap: 6vh; }
@@ -201,6 +216,8 @@ footer .button { text-decoration: none; display: inline-flex; align-items: cente
   #skills { gap: 1em; }
   #skills dd { margin-bottom: 1.4em; }
   .rows li { grid-template-columns: 1fr; gap: .4em; }
+  .awards { grid-template-columns: 1fr; }
+  .awards li, .awards li:first-child { min-height: 11em; }
   .rows span { text-align: left; }
   .rows li:hover strong { font-stretch: 65%; }
   .blocks { height: 240px; }

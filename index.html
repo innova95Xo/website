@@ -4,94 +4,189 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ishan Nova</title>
-  <meta name="description" content="Ishan Nova. Projects, music and contact details.">
+  <meta name="description" content="Ishan Nova works in process automation, ERP implementation and AI enablement in Dubai, and makes music as Ish.">
   <link rel="canonical" href="https://ishannova.com/">
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
+  <script src="paint.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
 
   <!-- HOW TO EDIT
        Words are in this file. Colours and sizes are in style.css.
-       Movement and sound are in script.js, with settings at the top.
-       Change the words between the tags, for example <h1>your words</h1>.
+       Movement, sound and the colour themes are in script.js, with settings
+       at the top. paint.js draws the moving paint; you can leave it alone.
+       Change the words between the tags, for example <p>your words</p>.
        This site is public, so only write what anyone may read. -->
 
-  <!-- ===== TOP BAR ===== -->
+  <canvas id="paint" aria-hidden="true"></canvas>
+
   <header>
     <a href="#top">Ishan Nova</a>
     <nav>
-      <a href="#projects">Projects</a>
+      <a href="#work">Work</a>
+      <a href="#music">Music</a>
       <a href="#contact">Contact</a>
     </nav>
   </header>
 
   <main id="top">
 
-    <!-- ===== THE STAR ===== -->
-    <section class="poster" id="hero">
-      <canvas id="star" aria-hidden="true"></canvas>
-      <div class="over">
-        <p class="needs-js">Press and hold the star, then let go.</p>
-        <button id="explode" class="button needs-js">Set it off</button>
+    <!-- ===== FIRST SCREEN =====
+         The two portraits are portrait-photo.webp and portrait-drawn.webp. -->
+    <section id="hero">
+      <h1 aria-label="Ishan Nova">
+        <span class="stretch" id="first" aria-hidden="true">ISHAN</span>
+        <span class="stretch" id="last" aria-hidden="true">NOVA</span>
+      </h1>
+      <div id="portrait">
+        <img src="portrait-photo.webp" width="800" height="690" alt="Ishan Nova">
+      </div>
+      <p id="intro">Process automation, ERP implementation and AI enablement in Dubai. Also makes music as Ish.</p>
+      <div id="try" class="needs-js">
+        <p>Paint over the portrait to see the drawn version.</p>
+        <button class="button" id="draw" aria-pressed="false">Draw all of it</button>
       </div>
     </section>
 
-    <section class="statement">
-      <h1>Ishan Nova</h1>
+    <!-- ===== ABOUT ===== -->
+    <section id="about">
+      <h2>Turning slow processes into measurable cost, cash and productivity gains.</h2>
+      <div>
+        <p>Ishan Nova is a technology and digital transformation leader with experience across consulting, process automation and programme management. He has owned enterprise ERP implementation end to end and built new functions from the ground up.</p>
+        <p>His strengths are strategic planning, commercial negotiation and executive stakeholder management, with a leadership style built on clear communication, empowered teams and disciplined delivery.</p>
+      </div>
     </section>
 
-    <!-- ===== PROJECTS =====
-         Each project is a picture with a short caption. To add one, copy
-         the example below out of this comment and paste it after the last
-         </article>. Put your picture in the same folder as this file.
+    <!-- ===== WORK =====
+         Scrolling moves along the cable, one project at a time. To change a
+         project, edit its <h3> and <p>. The words inside "thing" are the
+         moving pictures. -->
+    <section id="work">
+      <div id="window">
+        <div id="label">
+          <h2>Selected work</h2>
+        </div>
+        <div id="track">
+          <svg id="cable" aria-hidden="true"><path/><path class="lit"/></svg>
+          <div id="packet" aria-hidden="true"></div>
 
-         <article>
-           <img class="picture" src="my-picture.jpg" alt="What it shows">
-           <h3>Project name</h3>
-           <p>One sentence on what it does and what changed.</p>
-         </article> -->
-    <section id="projects">
-      <h2 class="hidden">Projects</h2>
+          <div class="stop">
+            <h3>Odoo ERP rollout</h3>
+            <p class="where">Clover Project Management</p>
+            <p>Led the full rollout, from data migration and process mapping to user testing and training across the company.</p>
+            <div class="thing blocks" aria-hidden="true"><b>Data migration</b><b>Process mapping</b><b>SOPs</b><b>User testing</b><b>Training</b><b>Automation</b></div>
+          </div>
+          <div class="stop">
+            <h3>Robotic process automation</h3>
+            <p class="where">Amazon</p>
+            <p>Owned the retail automation workstream, handing repetitive tasks to software and saving hours of work every week.</p>
+            <div class="thing" id="tasks" aria-hidden="true"></div>
+          </div>
+          <div class="stop">
+            <h3>Global inside sales team</h3>
+            <p class="where">Clover Project Management</p>
+            <p>Launched the team and scaled it, setting up its processes, recruitment, training and performance monitoring.</p>
+            <div class="thing" id="team" aria-hidden="true"></div>
+          </div>
+          <div class="stop">
+            <h3>Finance automation</h3>
+            <p class="where">Clover Project Management</p>
+            <p>Automated the finance processes, strengthening cash flow and credit score.</p>
+            <ul class="thing finance"><li>Invoicing</li><li>Online payments</li><li>Reconciliation</li><li>Debt collection</li></ul>
+          </div>
+          <div class="stop">
+            <h3>Product introduction software</h3>
+            <p class="where">JCB</p>
+            <p>Wrote a database and dashboard that automated each step of bringing a new part from design to machine, cutting yearly costs.</p>
+            <div class="thing making" aria-hidden="true"><b>Design</b><div id="steps"></div><b>Machine</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-      <article>
-        <canvas class="picture" id="mini" aria-hidden="true"></canvas>
+    <!-- ===== EXPERIENCE =====
+         To add a role, copy one from <li> to </li>. -->
+    <section id="experience">
+      <h2>Experience</h2>
+      <ul class="rows">
+        <li>
+          <strong>Project Lead, ERP &amp; AI Implementation</strong>
+          <span>RSA Global, Dubai<br>January 2026 to present</span>
+        </li>
+        <li>
+          <strong>Director of Process and Automation</strong>
+          <span>Clover Project Management, Dubai<br>October 2024 to August 2025</span>
+          <p>Directed the Business Intelligence and Training departments, wrote business requirements and managed the developers who built them, and set the long-term ERP roadmap, covering budget, staffing and return on investment. Also set up vendor onboarding and opened a dropship model.</p>
+        </li>
+        <li>
+          <strong>Team Lead</strong>
+          <span>Amazon<br>February 2022 to May 2024</span>
+          <p>Managed a team across regional offices and its portfolio of clients, and led vendor satisfaction for one product category across Europe.</p>
+        </li>
+        <li>
+          <strong>Brand Specialist</strong>
+          <span>Amazon<br>March 2020 to February 2022</span>
+          <p>Looked after large vendors, from strategy and finance to supply chain, and built automation and analysis tools for the team.</p>
+        </li>
+        <li>
+          <strong>Undergraduate Year in Industry</strong>
+          <span>JCB<br>August 2017 to July 2018</span>
+          <p>Wrote automation software, worked on 3D printing and rapid prototyping, and redesigned parts of the assembly process.</p>
+        </li>
+      </ul>
+      <h2>Education</h2>
+      <ul class="rows">
+        <li>
+          <strong>MEng Mechatronics and Robotics Engineering</strong>
+          <span>University of Leeds<br>2014 to 2019</span>
+          <p>First class with honours, including an industrial placement.</p>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ===== MUSIC =====
+         The player below comes from Spotify and shows Ish's artist page.
+         It only loads when a visitor scrolls near it. -->
+    <section id="music">
+      <canvas id="strings" aria-hidden="true"></canvas>
+      <div class="words">
+        <h2>Music as Ish</h2>
+        <p>Ishan releases music under the name Ish. Listen in the player, or make some of your own. <span class="needs-js">Click, then sweep across the strings to play them, or use keys A to K.</span></p>
+        <button id="beat" class="button needs-js" aria-pressed="false">Start the beat</button>
+      </div>
+      <iframe id="spotify" title="Ish on Spotify" loading="lazy" height="420"
+        src="https://open.spotify.com/embed/artist/0tXIxwmhh8EuKecd6S6r1e?theme=0"
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+    </section>
+
+    <!-- ===== THIS WEBSITE ===== -->
+    <section id="site">
+      <div class="stretch" id="word" aria-hidden="true">REMIX ME</div>
+      <div class="words">
         <h3>This website</h3>
         <p>Built with Claude in plain HTML, CSS and JavaScript. Go ahead and change it.</p>
-        <div class="controls needs-js">
-          <div id="swatches" role="group" aria-label="Site colour"></div>
-          <label>Spikes <input id="spikes" type="range" min="5" max="40" value="22"></label>
-          <label>Energy <input id="energy" type="range" min="0" max="100" value="35"></label>
-        </div>
-      </article>
-
-      <article>
-        <div class="picture player">
-          <canvas id="wave" aria-hidden="true"></canvas>
-          <div id="bars"></div>
-        </div>
-        <h3>Music as Ish</h3>
-        <p>Ishan also makes music, released under the name Ish on Spotify. <span class="needs-js">Play something here: slide across the bars, or use keys A to K.</span></p>
-        <button id="beat" class="button needs-js" aria-pressed="false">Start the beat</button>
-      </article>
+      </div>
+      <div class="controls needs-js">
+        <label>Your name in lights
+          <input id="name" type="text" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Type a word">
+        </label>
+        <div id="themes" role="group" aria-label="Site colours"></div>
+        <label>Swirl <input id="swirl" type="range" min="0" max="100" value="45"></label>
+      </div>
     </section>
-
-    <!-- ===== ABOUT =====
-         To add an About section, paste this here:
-         <section class="statement">
-           <h2>Your words.</h2>
-         </section> -->
 
   </main>
 
-  <!-- ===== CONTACT =====
-       To add a line, copy one from <li> to </li>. -->
+  <!-- ===== CONTACT ===== -->
   <footer id="contact">
-    <h2>Find Ishan online</h2>
+    <h2>Get in touch</h2>
+    <a class="stretch" id="email" href="mailto:ishan.nova@outlook.com" aria-label="Email ishan.nova@outlook.com">ishan.nova@outlook.com</a>
     <ul>
-      <li>LinkedIn: ishannova</li>
+      <li><a class="button" href="https://www.linkedin.com/in/ishannova/">LinkedIn</a></li>
       <li>GitHub: innova95Xo</li>
+      <li>Dubai, United Arab Emirates</li>
     </ul>
   </footer>
 

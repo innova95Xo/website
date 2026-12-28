@@ -1,239 +1,266 @@
-/* ===== SETTINGS: safe to change ===== */
+/* ===== SETTINGS: change these ===== */
 
-// Each colour repaints the whole site. Keep them light enough
-// for dark text to be readable on top.
-const COLOURS = [
-  { name: 'Red', main: '#ee3a2c' },
-  { name: 'Yellow', main: '#ffc21a' },
-  { name: 'Blue', main: '#4db8ff' },
-  { name: 'Pink', main: '#ff7ac0' },
-  { name: 'Green', main: '#34cf87' },
+// Each theme: name, page background, highlight colour, then the paint colours.
+const THEMES = [
+  ['Ember', '#2b0a1a', '#ff6a2b', ['#ff4a1c', '#ff2f7d', '#ffb01f']],
+  ['Reef', '#04262b', '#ff8f6b', ['#00b3a4', '#ff6f59', '#1c7ed6']],
+  ['Dusk', '#141035', '#ffc531', ['#4b5dff', '#ff4fa0', '#ffb01f']],
+  ['Moss', '#122414', '#c8f04a', ['#4fae3a', '#e8c51f', '#1fa38a']],
 ];
-
-// Bars in the music section: the key to press and the pitch in hertz.
-const NOTES = [
-  ['A', 220.0], ['S', 261.63], ['D', 293.66], ['F', 329.63],
-  ['G', 392.0], ['H', 440.0], ['J', 523.25], ['K', 587.33],
-];
-
 const BEATS_PER_MINUTE = 104;
 
-/* ===== SMALL HELPERS ===== */
+// One pitch per string, low to high. Keys A to K play every other string.
+const PITCHES = [130.8, 155.6, 174.6, 196, 233.1, 261.6, 311.1, 349.2, 392, 466.2, 523.3, 622.3, 698.5, 784, 932.3];
+const KEYS = 'ASDFGHJK';
 
-const $ = (selector) => document.querySelector(selector);
+/* ===== SHARED PARTS ===== */
+
+const $ = (s) => document.querySelector(s);
 const root = document.documentElement;
-root.classList.add('js');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DARK = '#1a1a1a';
+const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n));
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+root.classList.add('js');
+if (!calm) root.classList.add('moves');
 
-// Mix a colour with white. amount 0 = the colour, 1 = white.
-function tint(hex, amount) {
-  const part = (i) => parseInt(hex.slice(i, i + 2), 16);
-  const mix = (v) => Math.round(v + (255 - v) * amount);
-  return `rgb(${mix(part(1))}, ${mix(part(3))}, ${mix(part(5))})`;
-}
+const pointer = { x: -9999, y: -9999, seen: -9999 };
+let theme = THEMES[0], colourTurn = 0;
+const nextColour = (amount) => rgb(theme[3][colourTurn++ % 3]).map((c) => c * amount);
 
-// Match a canvas to its size on screen, so it stays sharp.
-function fit(canvas) {
-  const scale = Math.min(devicePixelRatio || 1, 2);
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  if (canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale)) {
-    canvas.width = Math.round(w * scale);
-    canvas.height = Math.round(h * scale);
+// Throws a ring of paint outwards from a point in the window.
+function burst(x, y, power = 1) {
+  if (!Paint.ok || calm) return;
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2, r = .035;
+    Paint.splat(x / innerWidth + Math.cos(a) * r, y / innerHeight + Math.sin(a) * r, Math.cos(a) * 620 * power, Math.sin(a) * 620 * power, nextColour(.55 * power), .003);
   }
-  const pen = canvas.getContext('2d');
-  pen.setTransform(scale, 0, 0, scale, 0, 0);
-  return { pen, w, h };
 }
 
-// Keep track of which parts are on screen, so nothing runs unseen.
-const visible = new Set();
-const watcher = new IntersectionObserver((entries) => {
-  for (const e of entries) e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id);
-  wake();
-});
+/* ===== STRETCHING LETTERS =====
+   Every line keeps the same total width. Letters near the pointer grow
+   wider, so the others have to squeeze. */
 
-/* ===== THE STAR ===== */
-
-const star = { size: calm ? 1 : 0, speed: 0, charge: 0, held: false, spikes: 22, energy: .35, turn: 0 };
-const pointer = { x: 0, y: 0, near: 0, inside: false };
-let colour = 0;
-let shards = [];
-let wave = null;
-
-function drawStar(pen, x, y, radius, main, time, lean) {
-  const layers = [[1, .5, 1, .22], [.84, .43, .82, .45], [.64, .34, .64, .72]];
-  layers.forEach(([reach, inner, share, light], layer) => {
-    const count = Math.max(5, Math.round(star.spikes * share));
-    pen.beginPath();
-    for (let i = 0; i < count * 2; i++) {
-      const angle = Math.PI * i / count + star.turn * (layer % 2 ? -1 : 1) + layer;
-      let r = inner;
-      if (i % 2 === 0) {
-        const uneven = .78 + .22 * Math.abs(Math.sin(i * 12.9 + layer * 4));
-        const wobble = Math.sin(time * (2 + star.energy * 5) + i * 2.1) * star.energy * .2;
-        r = reach * (uneven + wobble);
-        if (lean) {
-          // Spikes that point at the visitor's pointer reach towards it.
-          const gap = Math.atan2(Math.sin(angle - lean.angle), Math.cos(angle - lean.angle));
-          r += .4 * lean.pull * Math.exp(-gap * gap * 7);
-        }
-      }
-      pen.lineTo(x + Math.cos(angle) * r * radius, y + Math.sin(angle) * r * radius);
-    }
-    pen.closePath();
-    pen.fillStyle = tint(main, light);
-    pen.fill();
-  });
-  const glow = pen.createRadialGradient(x, y, radius * .1, x, y, radius * .33);
-  glow.addColorStop(.3, '#fff');
-  glow.addColorStop(1, tint(main, .72));
-  pen.fillStyle = glow;
-  pen.beginPath();
-  pen.arc(x, y, radius * .33, 0, 7);
-  pen.fill();
-}
-
-function starPlace(w, h) {
-  return { x: w / 2, y: h * .47, r: Math.min(w * .56, h * .66) };
-}
-
-function paint(index) {
-  colour = index;
-  const main = COLOURS[index].main;
-  root.style.setProperty('--main', main);
-  root.style.setProperty('--second', COLOURS[(index + 1) % COLOURS.length].main);
-  document.querySelectorAll('#swatches button').forEach((b, i) => b.setAttribute('aria-pressed', i === index));
-}
-
-function explode(power) {
-  const next = (colour + 1) % COLOURS.length;
-  if (calm) { paint(next); wake(); return; }
-  const { w, h } = fit($('#star'));
-  const at = starPlace(w, h);
-  for (let i = 0; i < 50 + 110 * power; i++) {
-    const angle = Math.random() * 7, push = (250 + Math.random() * 900) * (.6 + power);
-    shards.push({
-      x: at.x, y: at.y, vx: Math.cos(angle) * push, vy: Math.sin(angle) * push,
-      size: 8 + Math.random() * 38, spin: Math.random() * 7, rate: Math.random() * 14 - 7,
-      life: 1, shade: tint(COLOURS[next].main, Math.random()),
+class Stretch {
+  constructor(el) { this.el = el; this.pull = []; this.set(el.textContent); }
+  set(text) {
+    this.el.textContent = '';
+    this.letters = [...text].map((c) => {
+      const s = document.createElement('span');
+      s.textContent = c;
+      this.el.append(s);
+      return s;
     });
+    this.pull = this.letters.map((_, i) => this.pull[i] || 0);
+    this.measure();
   }
-  shards = shards.slice(-320);
-  wave = { r: 0, speed: 1100 + 900 * power, from: wave ? wave.from : COLOURS[colour].main };
-  paint(next);
-  star.size = .05;
-  star.speed = 0;
-  star.charge = 0;
+  // How wide each letter is at its narrowest, normal and widest.
+  measure() {
+    const old = this.el.style.fontSize;
+    this.el.style.fontSize = '100px';
+    this.sizes = [50, 100, 150].map((w) => {
+      this.letters.forEach((s) => { s.style.fontStretch = w + '%'; });
+      return this.letters.map((s) => s.getBoundingClientRect().width / 100);
+    });
+    this.el.style.fontSize = old;
+    this.last = null;
+  }
+  width(i, w) {
+    const [a, b, c] = this.sizes;
+    return w < 100 ? a[i] + (b[i] - a[i]) * (w - 50) / 50 : b[i] + (c[i] - b[i]) * (w - 100) / 50;
+  }
+  total(w) { return this.letters.reduce((sum, _, i) => sum + this.width(i, w), 0); }
+  fit(width, size) {
+    this.line = width; this.size = size;
+    this.el.style.fontSize = size + 'px';
+    this.el.style.width = width + 'px';
+    this.last = null;
+    this.draw(-9999, -9999, 1);
+  }
+  draw(x, y, speed) {
+    if (!this.line || !this.letters.length) return;
+    const box = this.el.getBoundingClientRect();
+    if (this.last && (box.bottom < -50 || box.top > innerHeight + 50)) return;
+    let at = box.left;
+    const reach = this.size * .75;
+    this.letters.forEach((_, i) => {
+      const w = this.width(i, this.last ? this.last[i] : 90) * this.size;
+      const dx = (x - at - w / 2) / reach, dy = (y - box.top - box.height / 2) / (reach * 1.5);
+      this.pull[i] += (Math.exp(-dx * dx - dy * dy) - this.pull[i]) * speed;
+      at += w;
+    });
+    // Find the starting width that makes the whole line fit exactly.
+    let low = -60, high = 150;
+    const stretch = (base, i) => clamp(base + this.pull[i] * 110, 50, 150);
+    for (let n = 0; n < 14; n++) {
+      const mid = (low + high) / 2;
+      const sum = this.letters.reduce((s, _, i) => s + this.width(i, stretch(mid, i)), 0) * this.size;
+      if (sum > this.line) high = mid; else low = mid;
+    }
+    const now = this.letters.map((_, i) => stretch(low, i));
+    if (this.last && now.every((w, i) => Math.abs(w - this.last[i]) < .15)) return;
+    now.forEach((w, i) => { this.letters[i].style.fontStretch = w.toFixed(1) + '%'; });
+    this.last = now;
+  }
+}
+
+const first = new Stretch($('#first')), last = new Stretch($('#last')), word = new Stretch($('#word')), email = new Stretch($('#email'));
+const lines = [first, last, word, email];
+
+function layout() {
+  const gap = parseFloat(getComputedStyle($('#site')).paddingLeft), wide = innerWidth - gap * 2;
+  if (innerWidth >= 1100) {
+    // The two names sit either side of the head, tucked slightly behind it.
+    const head = $('#portrait').offsetHeight * .48, line = (wide - head) / 2;
+    const size = Math.min(line / first.total(66), line / last.total(66), innerHeight * .5);
+    first.fit(line, size); last.fit(line, size);
+  } else {
+    first.fit(wide, wide / first.total(88)); last.fit(wide, wide / last.total(88));
+  }
+  word.fit(wide, Math.min(wide / word.total(80), innerHeight * .42));
+  email.fit(wide, wide / email.total(72));
+}
+
+/* ===== PORTRAIT =====
+   The pointer leaves round blobs. Inside the blobs you see the drawing,
+   outside them the photo. */
+
+const portrait = { el: $('#portrait'), blobs: [], all: 0, target: 0, dirty: true };
+{
+  const W = 800, H = 690, photo = $('#portrait img'), drawn = new Image();
+  const canvas = document.createElement('canvas'), layer = document.createElement('canvas');
+  canvas.width = layer.width = W; canvas.height = layer.height = H;
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', photo.alt);
+  const pen = canvas.getContext('2d'), ink = layer.getContext('2d');
+  drawn.src = 'portrait-drawn.webp';
+  Promise.all([photo.decode(), drawn.decode()]).then(() => {
+    photo.replaceWith(canvas);
+    portrait.ready = performance.now();
+  }).catch(() => {});
+
+  portrait.add = (x, y, size = 78) => {
+    const b = portrait.blobs, old = b[b.length - 1];
+    if (old && Math.hypot(old.x - x, old.y - y) < 14) return;
+    b.push({ x, y, size: size * (.75 + Math.random() * .5), age: 0 });
+    if (b.length > 90) b.shift();
+  };
+  const circles = (c, extra) => {
+    c.beginPath();
+    for (const b of portrait.blobs) {
+      const t = b.age / 1.9, r = b.size * Math.min(1, b.age * 7) * Math.sqrt(Math.max(0, 1 - t * t)) + extra;
+      if (r > extra) { c.moveTo(b.x + r, b.y); c.arc(b.x, b.y, r, 0, 7); }
+    }
+    if (portrait.all > .002) { const r = portrait.all * 720 + extra; c.moveTo(395 + r, 330); c.arc(395, 330, r, 0, 7); }
+    c.fill();
+  };
+  portrait.draw = (dt) => {
+    if (!portrait.ready) return;
+    const busy = portrait.blobs.length || Math.abs(portrait.all - portrait.target) > .001;
+    if (!busy && !portrait.dirty) return;
+    portrait.dirty = busy;
+    portrait.blobs.forEach((b) => { b.age += dt; });
+    portrait.blobs = portrait.blobs.filter((b) => b.age < 1.9);
+    portrait.all += (portrait.target - portrait.all) * (calm ? 1 : 1 - Math.exp(-dt * 4.5));
+    ink.globalCompositeOperation = 'source-over';
+    ink.clearRect(0, 0, W, H);
+    circles(ink, 0);
+    ink.globalCompositeOperation = 'source-in';
+    ink.drawImage(drawn, 0, 0, W, H);
+    pen.globalCompositeOperation = 'source-over';
+    pen.clearRect(0, 0, W, H);
+    pen.drawImage(photo, 0, 0, W, H);
+    pen.globalCompositeOperation = 'source-atop';
+    pen.fillStyle = theme[2];
+    circles(pen, 7);
+    pen.globalCompositeOperation = 'destination-out';
+    circles(pen, 0);
+    pen.globalCompositeOperation = 'source-over';
+    pen.drawImage(layer, 0, 0);
+  };
+  portrait.at = (x, y) => {
+    const box = portrait.el.getBoundingClientRect();
+    return [(x - box.left) / box.width * W, (y - box.top) / box.height * H, box];
+  };
+}
+function drawAll() {
+  portrait.target = portrait.target ? 0 : 1;
+  portrait.dirty = true;
+  $('#draw').setAttribute('aria-pressed', !!portrait.target);
+  $('#draw').textContent = portrait.target ? 'Back to the photo' : 'Draw all of it';
+  const box = portrait.el.getBoundingClientRect();
+  burst(box.left + box.width / 2, box.top + box.height * .45, 1.3);
   wake();
 }
+$('#draw').addEventListener('click', drawAll);
+$('#portrait').addEventListener('click', drawAll);
 
-function drawHero(time, dt) {
-  const { pen, w, h } = fit($('#star'));
-  const at = starPlace(w, h);
-  const main = COLOURS[colour].main;
+/* ===== POINTER ===== */
 
-  // The new colour spreads out from the star as a shockwave.
-  pen.fillStyle = wave ? wave.from : main;
-  pen.fillRect(0, 0, w, h);
-  if (wave) {
-    wave.r += wave.speed * dt;
-    pen.fillStyle = main;
-    pen.beginPath();
-    pen.arc(at.x, at.y, wave.r, 0, 7);
-    pen.fill();
-    if (wave.r > Math.hypot(w, h)) wave = null;
+addEventListener('pointermove', (e) => {
+  const dx = clamp(e.clientX - pointer.x, -90, 90), dy = clamp(e.clientY - pointer.y, -90, 90), fresh = pointer.x > -999;
+  pointer.x = e.clientX; pointer.y = e.clientY; pointer.seen = performance.now();
+  if (calm) return;
+  if (fresh && Paint.ok) Paint.splat(e.clientX / innerWidth, e.clientY / innerHeight, dx * 11, dy * 11, nextColour(clamp(Math.hypot(dx, dy) / 90, 0, .4)), .0016);
+  if (e.clientY < portrait.el.getBoundingClientRect().bottom) {
+    const [x, y] = portrait.at(e.clientX, e.clientY);
+    if (x > -60 && x < 860 && y > -60 && y < 750) portrait.add(x, y);
   }
+}, { passive: true });
+addEventListener('pointerdown', (e) => {
+  pointer.x = e.clientX; pointer.y = e.clientY;
+  if (!e.target.closest('button, a, input, #portrait')) burst(e.clientX, e.clientY, .55);
+});
+document.addEventListener('pointerleave', () => { pointer.x = pointer.y = -9999; });
 
-  // Holding squeezes the star. Letting go sets it off.
-  if (star.held) star.charge = Math.min(1, star.charge + dt / 1.1);
-  const target = 1 - star.charge * .6;
-  if (!calm) {
-    star.speed += ((target - star.size) * 90 - star.speed * 9) * dt;
-    star.size = Math.max(.02, star.size + star.speed * dt);
-    star.turn += dt * (.05 + star.energy * .25 + star.charge * 3);
-  }
-  const shake = star.charge * 9;
-  const x = at.x + (Math.random() - .5) * shake, y = at.y + (Math.random() - .5) * shake;
+/* ===== REMIX CONTROLS ===== */
 
-  pointer.near += ((pointer.inside ? 1 : 0) - pointer.near) * Math.min(1, dt * 6);
-  const lean = { angle: Math.atan2(pointer.y - at.y, pointer.x - at.x), pull: pointer.near };
-  drawStar(pen, x, y, at.r * star.size, main, time, lean);
-
-  shards = shards.filter((s) => s.life > 0);
-  for (const s of shards) {
-    s.life -= dt * .7;
-    s.vy += 500 * dt;
-    s.x += s.vx * dt;
-    s.y += s.vy * dt;
-    s.spin += s.rate * dt;
-    pen.save();
-    pen.translate(s.x, s.y);
-    pen.rotate(s.spin);
-    pen.scale(Math.max(0, s.life), Math.max(0, s.life));
-    pen.fillStyle = s.shade;
-    pen.beginPath();
-    pen.moveTo(0, -s.size);
-    pen.lineTo(s.size * .35, s.size * .5);
-    pen.lineTo(-s.size * .35, s.size * .5);
-    pen.fill();
-    pen.restore();
-  }
+function setTheme(next) {
+  theme = next;
+  root.style.setProperty('--ground', theme[1]);
+  root.style.setProperty('--hot', theme[2]);
+  theme[3].forEach((c, i) => root.style.setProperty('--p' + i, c));
+  $('#themes').childNodes.forEach((b, i) => b.setAttribute('aria-pressed', THEMES[i] === theme));
+  portrait.dirty = true;
+  if (calm) stillPaint();
 }
-
-function drawMini(time) {
-  const { pen, w, h } = fit($('#mini'));
-  pen.clearRect(0, 0, w, h);
-  drawStar(pen, w / 2, h / 2, Math.min(w, h) * .47, COLOURS[colour].main, time);
-}
-
-const hero = $('#star');
-hero.addEventListener('pointermove', (e) => {
-  const box = hero.getBoundingClientRect();
-  pointer.x = e.clientX - box.left;
-  pointer.y = e.clientY - box.top;
-  pointer.inside = true;
+THEMES.forEach((t) => {
+  const b = document.createElement('button'), dot = document.createElement('i');
+  b.style.background = t[1];
+  dot.style.background = `conic-gradient(${t[3].join()}, ${t[3][0]})`;
+  b.append(dot, t[0]);
+  b.addEventListener('click', () => {
+    setTheme(t);
+    const box = b.getBoundingClientRect();
+    burst(box.left + 24, box.top + 24, 1.2);
+  });
+  $('#themes').append(b);
 });
-hero.addEventListener('pointerleave', () => { pointer.inside = false; });
-hero.addEventListener('pointerdown', (e) => { if (e.button === 0) { star.held = true; wake(); } });
-addEventListener('pointerup', () => {
-  if (!star.held) return;
-  star.held = false;
-  explode(star.charge);
+const startWord = $('#word').textContent;
+$('#name').addEventListener('input', (e) => {
+  word.set((e.target.value.trim() || startWord).toUpperCase());
+  layout();
+  const box = $('#word').getBoundingClientRect();
+  burst(box.left + Math.random() * box.width, box.top + box.height / 2, .5);
 });
-addEventListener('pointercancel', () => { star.held = false; star.charge = 0; pointer.inside = false; });
-hero.addEventListener('contextmenu', (e) => e.preventDefault());
-$('#explode').addEventListener('click', () => explode(.8));
+const setSwirl = () => { Paint.swirl = $('#swirl').value * .34; };
+$('#swirl').addEventListener('input', setSwirl);
 
-/* ===== COLOUR AND SHAPE CONTROLS ===== */
+/* ===== STRINGS AND SOUND ===== */
 
-COLOURS.forEach((c, i) => {
-  const b = document.createElement('button');
-  b.style.background = c.main;
-  b.setAttribute('aria-label', c.name);
-  b.addEventListener('click', () => { wave = null; paint(i); wake(); });
-  $('#swatches').append(b);
-});
-$('#spikes').addEventListener('input', (e) => { star.spikes = +e.target.value; wake(); });
-$('#energy').addEventListener('input', (e) => { star.energy = e.target.value / 100; wake(); });
-
-/* ===== MUSIC ===== */
-
-let audio, output, listener;
-
+let audio, output;
 // Browsers only allow sound after a click, tap or key press.
 function startAudio() {
   if (!audio) {
     audio = new (window.AudioContext || window.webkitAudioContext)();
     output = audio.createDynamicsCompressor();
-    listener = audio.createAnalyser();
-    listener.fftSize = 1024;
-    output.connect(listener);
-    listener.connect(audio.destination);
+    const echo = audio.createDelay(), again = audio.createGain();
+    echo.delayTime.value = 60 / BEATS_PER_MINUTE * .75;
+    again.gain.value = .28;
+    output.connect(audio.destination);
+    output.connect(echo); echo.connect(again); again.connect(echo); again.connect(audio.destination);
   }
   audio.resume();
 }
-
 // One sound: a wave whose volume starts high and fades away.
 function sound(type, from, to, volume, length, when = audio.currentTime) {
   const tone = audio.createOscillator(), fade = audio.createGain();
@@ -241,52 +268,66 @@ function sound(type, from, to, volume, length, when = audio.currentTime) {
   tone.frequency.setValueAtTime(from, when);
   tone.frequency.exponentialRampToValueAtTime(to, when + length);
   fade.gain.setValueAtTime(.0001, when);
-  fade.gain.exponentialRampToValueAtTime(volume, when + .008);
+  fade.gain.exponentialRampToValueAtTime(volume, when + .006);
   fade.gain.exponentialRampToValueAtTime(.0001, when + length);
   tone.connect(fade).connect(output);
   tone.start(when);
   tone.stop(when + length + .05);
 }
 
-const bars = NOTES.map(([key, pitch], i) => {
-  const b = document.createElement('button');
-  b.textContent = key;
-  b.setAttribute('aria-label', `Play note ${i + 1}`);
-  b.style.height = 40 + i * 5 + '%';
-  b.addEventListener('animationend', () => b.classList.remove('hit'));
-  b.addEventListener('click', (e) => { if (e.detail === 0) play(i); }); // Enter or Space
-  $('#bars').append(b);
-  return b;
-});
-
-function play(i) {
-  startAudio();
-  const pitch = NOTES[i][1];
-  sound('triangle', pitch, pitch, .35, 1.1);
-  sound('sine', pitch * 2, pitch * 2, .12, .6);
-  bars[i].classList.remove('hit');
-  void bars[i].offsetWidth; // restarts the animation
-  bars[i].classList.add('hit');
+const strings = PITCHES.map((pitch) => ({ pitch, swing: 0, at: .5, phase: 0 }));
+const board = $('#strings'), pen = board.getContext('2d');
+let boardBox = { width: 0, height: 0 }, boardVisible = false;
+function pluck(i, at = .45, force = 1, when) {
+  const s = strings[i];
+  s.swing = Math.min(1.4, s.swing + force); s.at = at; s.phase = 0;
+  if (audio && audio.state === 'running') {
+    sound('triangle', s.pitch, s.pitch, .3 * force, 1.6, when);
+    sound('sine', s.pitch * 2, s.pitch * 2, .1 * force, .8, when);
+  }
+  const box = board.getBoundingClientRect();
+  if (Paint.ok && !calm) Paint.splat((i + .5) / strings.length, clamp((box.top + at * box.height) / innerHeight), (Math.random() - .5) * 500, -300 * force, rgb(theme[3][i % 3]).map((c) => c * .5 * force), .002);
   wake();
 }
-
-let lastBar = -1;
-function slide(e) {
-  const i = bars.indexOf(document.elementFromPoint(e.clientX, e.clientY));
-  if (i !== -1 && i !== lastBar) play(i);
-  lastBar = i;
+function drawStrings(now, dt) {
+  const w = boardBox.width, h = boardBox.height, step = w / strings.length;
+  pen.clearRect(0, 0, w, h);
+  pen.lineCap = 'round';
+  strings.forEach((s, i) => {
+    s.phase += dt;
+    s.swing *= Math.exp(-dt * 1.9);
+    if (s.swing < .004) s.swing = 0;
+    const x = (i + .5) * step, thick = 7 - i * .33, bend = calm ? 0 : s.swing * step * .75 * Math.cos(s.phase * (34 + i * 2));
+    pen.beginPath();
+    pen.moveTo(x, -10);
+    pen.quadraticCurveTo(x + bend * 2, h * s.at, x, h + 10);
+    pen.lineWidth = thick + s.swing * 5;
+    pen.strokeStyle = s.swing > .02 ? theme[3][i % 3] : 'rgb(255 255 255 / .5)';
+    pen.stroke();
+    if (s.swing > .1) { pen.lineWidth = 2; pen.strokeStyle = '#fff'; pen.stroke(); }
+  });
 }
-$('#bars').addEventListener('pointerdown', (e) => {
-  if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
-  lastBar = -1;
-  slide(e);
+let sweepX = null;
+board.addEventListener('pointerdown', (e) => {
+  startAudio();
+  sweepX = e.offsetX;
+  pluck(clamp(Math.floor(e.offsetX / boardBox.width * strings.length), 0, strings.length - 1), e.offsetY / boardBox.height);
 });
-$('#bars').addEventListener('pointermove', (e) => { if (e.buttons) slide(e); });
-
+board.addEventListener('pointermove', (e) => {
+  const step = boardBox.width / strings.length, a = sweepX ?? e.offsetX, b = e.offsetX;
+  strings.forEach((_, i) => {
+    const x = (i + .5) * step;
+    if ((a < x) !== (b < x)) pluck(i, clamp(e.offsetY / boardBox.height, .1, .9), clamp(Math.abs(b - a) / 60, .35, 1));
+  });
+  sweepX = b;
+});
+board.addEventListener('pointerleave', () => { sweepX = null; });
 addEventListener('keydown', (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !visible.has('wave')) return;
-  const i = NOTES.findIndex(([key]) => key === e.key.toUpperCase());
-  if (i !== -1) play(i);
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !boardVisible || e.target.closest('input')) return;
+  const i = KEYS.indexOf(e.key.toUpperCase());
+  if (i === -1) return;
+  startAudio();
+  pluck(i * 2);
 });
 
 let beatTimer = null, beatStep = 0, beatNext = 0;
@@ -299,54 +340,170 @@ function setBeat(on) {
   startAudio();
   beatStep = 0;
   beatNext = audio.currentTime + .08;
+  const riff = [0, 5, 7, 8, 3, 7, 10, 5];
   // Look slightly ahead, so the beat stays steady.
   beatTimer = setInterval(() => {
-    while (beatNext < audio.currentTime + .15) {
+    while (beatNext < audio.currentTime + .1) {
       if (beatStep % 4 === 0) sound('sine', 150, 42, .8, .28, beatNext);
       if (beatStep % 4 === 2) sound('square', 6000, 5000, .03, .05, beatNext);
-      if (beatStep % 8 === 6) sound('triangle', 110, 110, .3, .3, beatNext);
+      if (beatStep % 2 === 0 && beatStep % 16 !== 14) pluck(riff[beatStep / 2 % 8], .3 + Math.random() * .4, .55, beatNext);
       beatStep++;
       beatNext += 60 / BEATS_PER_MINUTE / 4;
     }
   }, 40);
-  wake();
 }
 $('#beat').addEventListener('click', () => setBeat(!beatTimer));
 document.addEventListener('visibilitychange', () => { if (document.hidden && beatTimer) setBeat(false); });
+new IntersectionObserver(([e]) => {
+  boardVisible = e.isIntersecting;
+  if (!boardVisible && beatTimer) setBeat(false);
+  wake();
+}).observe(board);
 
-const samples = new Uint8Array(512);
-function drawWave() {
-  const { pen, w, h } = fit($('#wave'));
-  pen.clearRect(0, 0, w, h);
-  if (listener) listener.getByteTimeDomainData(samples); else samples.fill(128);
-  pen.beginPath();
-  for (let i = 0; i < 256; i++) pen.lineTo(i / 255 * w, h / 2 + (samples[i] - 128) / 128 * h * .8);
-  pen.strokeStyle = DARK;
-  pen.lineWidth = 5;
-  pen.lineJoin = 'round';
-  pen.stroke();
+/* ===== WORK: the cable and its moving pictures ===== */
+
+const stops = [...document.querySelectorAll('.stop')];
+const tint = (i) => `var(--p${i % 3})`;
+document.querySelectorAll('.blocks b').forEach((b, i) => {
+  const [dx, dy, turn] = [[-34, -26, -50], [6, -46, 35], [36, -30, 70], [-38, 26, 60], [-4, 44, -40], [38, 30, -65]][i];
+  b.style.cssText = `--b:${tint(i)};--dx:${dx};--dy:${dy};--turn:${turn}`;
+});
+// One person in the middle, then rings of people around them.
+[1, 6, 12, 18].forEach((count, ring) => {
+  for (let i = 0; i < count; i++) {
+    const a = i / count * Math.PI * 2 + ring * .4, dot = document.createElement('i');
+    dot.style.cssText = `--b:${ring ? tint(ring + i) : '#fff'};--ring:${ring ? ring * .9 + i / count * .6 : -1};--x:${(Math.cos(a) * ring * 170).toFixed(1)}%;--y:${(Math.sin(a) * ring * 170).toFixed(1)}%`;
+    $('#team').append(dot);
+  }
+});
+// Repetitive tasks, picked up by software one after another.
+for (let i = 0; i < 160; i++) {
+  const task = document.createElement('i');
+  task.style.cssText = `--b:${tint(i * 7 % 11)};--wait:${(i % 20 / 20 * 7 + Math.random()).toFixed(2)}`;
+  $('#tasks').append(task);
+}
+for (let i = 0; i < 12; i++) {
+  const step = document.createElement('i');
+  step.style.cssText = `--b:${tint(i)};--wait:${i}`;
+  $('#steps').append(step);
+}
+$('#track').style.setProperty('--stops', stops.length);
+
+let cableY = () => 0, trackWidth = 0;
+function layCable() {
+  if (calm) return;
+  trackWidth = $('#track').offsetWidth;
+  const h = $('#window').offsetHeight;
+  cableY = (x) => h * (.88 + .055 * Math.sin(x / trackWidth * Math.PI * 1.75 * stops.length + .6));
+  let d = '';
+  for (let x = 0; x <= trackWidth; x += 16) d += `${d ? 'L' : 'M'}${x} ${cableY(x).toFixed(1)}`;
+  document.querySelectorAll('#cable path').forEach((p) => p.setAttribute('d', d));
+}
+let workAt = -1;
+function drawWork() {
+  if (calm) return;
+  const box = $('#work').getBoundingClientRect();
+  if (box.top > innerHeight || box.bottom < 0) return;
+  if (box.top === workAt) return;
+  workAt = box.top;
+  const p = clamp(-box.top / (box.height - innerHeight)), legs = stops.length - 1;
+  // Rest a little at each stop before moving on.
+  const along = Math.min(p * 1.1, 1) * legs, leg = Math.min(Math.floor(along), legs - 1);
+  const eased = clamp((along - leg - .28) / .66), at = (leg + eased * eased * (3 - 2 * eased)) / legs;
+  const w = innerWidth, shift = at * (trackWidth - w), x = shift + w * (.08 + .84 * p);
+  $('#track').style.transform = `translate3d(${-shift}px,0,0)`;
+  $('#cable .lit').style.clipPath = `inset(-50px ${trackWidth - x}px -50px -50px)`;
+  $('#packet').style.transform = `translate(${x}px,${cableY(x)}px)`;
+  // How far each picture has come together: it starts as the stop slides in.
+  const place = box.top > 0 ? -box.top / innerHeight : at * legs;
+  stops.forEach((s, i) => { const q = clamp((place - i + .72) / .72); s.style.setProperty('--q', (1 - Math.pow(1 - q, 2)).toFixed(3)); });
+  if (Paint.ok && box.top <= 0 && p < 1) Paint.splat((x - shift) / w, cableY(x) / innerHeight, -260, (Math.random() - .5) * 260, nextColour(.14), .0012);
 }
 
-/* ===== THE LOOP: draws only what is on screen ===== */
+/* ===== THE LOOP ===== */
 
-let running = false, before = 0;
+let running = false, before = 0, slow = 0, frames = 0, idle = 0, half = false, skip = false;
 function wake() {
-  if (running) return;
+  if (running || document.hidden) return;
   running = true;
   before = performance.now();
   requestAnimationFrame(frame);
 }
 function frame(now) {
-  const dt = Math.min(.033, Math.max(0, (now - before) / 1000));
+  const real = now - before, dt = clamp(real / 1000, .001, .033);
   before = now;
-  if (visible.has('star')) drawHero(calm ? 0 : now / 1000, dt);
-  if (visible.has('mini')) drawMini(calm ? 0 : now / 1000);
-  if (visible.has('wave')) drawWave();
-  const soundOn = audio && visible.has('wave');
-  if (visible.size && (!calm || soundOn || star.held)) requestAnimationFrame(frame);
-  else running = false;
+  const alone = now - pointer.seen > 2500, t = now / 1000;
+
+  // On slow devices, use less detail, then draw the paint every other frame.
+  if (frames++ > 30) slow += real > 26 ? 1 : -1;
+  if (slow > 40) { slow = 0; frames = 0; if (!Paint.lighter?.()) half = true; }
+  slow = Math.max(0, slow);
+
+  if (!calm) {
+    if (alone && portrait.el.getBoundingClientRect().bottom > 0) {
+      // Nobody is moving, so paint by itself.
+      const x = .5 + .36 * Math.sin(t * .9), y = .42 + .2 * Math.sin(t * 1.7);
+      const vx = Math.cos(t * .9), vy = Math.cos(t * 1.7);
+      if (Paint.ok) Paint.splat(x, y, vx * 330, vy * 260, nextColour(.09), .0022);
+      if (portrait.ready && now - portrait.ready > 900) {
+        idle += dt;
+        const c = idle % 5.5;
+        if (c < 1.5) portrait.add(150 + 480 * c / 1.5, 270 + 130 * Math.sin(c * 4.2), 88);
+      }
+    }
+    const lx = alone ? innerWidth * (.5 + .5 * Math.sin(t * .8)) : pointer.x;
+    lines.forEach((s) => {
+      const y = alone ? s.el.getBoundingClientRect().top + s.size / 2 : pointer.y;
+      s.draw(lx, y, 1 - Math.exp(-dt * 7));
+    });
+    const gone = clamp(scrollY / innerHeight);
+    if (gone < 1) {
+      const side = innerWidth >= 1100 ? .22 : .12;
+      first.el.style.transform = `translateX(${-gone * innerWidth * side}px)`;
+      last.el.style.transform = `translateX(${gone * innerWidth * side}px)`;
+    }
+    Paint.strength = .92 - gone * .4;
+    const ground = rgb(theme[1]);
+    Paint.ground = Paint.ground.map((c, i) => c + (ground[i] - c) * (1 - Math.exp(-dt * 6)));
+    drawWork();
+    skip = half && !skip;
+    if (Paint.ok && !skip) Paint.step(half ? dt * 2 : dt);
+  }
+  portrait.draw(dt);
+  if (boardVisible) drawStrings(now, dt);
+
+  const busy = !calm || portrait.dirty || boardVisible && strings.some((s) => s.swing);
+  if (busy && !document.hidden) requestAnimationFrame(frame); else running = false;
+}
+document.addEventListener('visibilitychange', wake);
+
+// For people who prefer less motion: one still painting.
+function stillPaint() {
+  if (!Paint.ok) return;
+  Paint.ground = rgb(theme[1]);
+  Paint.strength = .5;
+  for (let i = 0; i < 9; i++) Paint.splat(.1 + i * .1, .3 + .3 * Math.sin(i * 2), Math.cos(i * 3) * 500, Math.sin(i * 5) * 500, nextColour(.5), .006);
+  for (let i = 0; i < 45; i++) Paint.step(.016);
 }
 
-paint(0);
-['#star', '#mini', '#wave'].forEach((id) => watcher.observe($(id)));
-addEventListener('resize', wake);
+let sizeBefore = '';
+function resize() {
+  const size = innerWidth + 'x' + innerHeight;
+  boardBox = { width: board.clientWidth, height: board.clientHeight };
+  const sharp = Math.min(devicePixelRatio || 1, 2);
+  board.width = boardBox.width * sharp; board.height = boardBox.height * sharp;
+  pen.setTransform(sharp, 0, 0, sharp, 0, 0);
+  if (size !== sizeBefore && Paint.ok) Paint.resize();
+  sizeBefore = size;
+  layout();
+  layCable();
+  workAt = null;
+  drawStrings(0, 0);
+  if (calm) stillPaint();
+  wake();
+}
+addEventListener('resize', resize);
+setTheme(THEMES[0]);
+setSwirl();
+resize();
+document.fonts.load('900 20px Anybody', 'ISHANOV').then(() => { lines.forEach((s) => s.measure()); resize(); });
